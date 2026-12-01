@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario de Adviento — Versión Juan</title>
+
+    <!-- Google Fonts: Playfair Display (Editorial Serif) & Plus Jakarta Sans (Warm Sans-Serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Configuración personalizada de Tailwind con la paleta Beige, Verde Bosque y Rojo Vino -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        beige: {
+                            light: '#FAF7F2',
+                            base: '#F4EFE6',
+                            deep: '#EAE1D3',
+                            border: '#DFD3C0',
+                        },
+                        pine: {
+                            dark: '#1B4332',
+                            mid: '#2D5A3F',
+                            soft: '#4A735B',
+                            muted: '#8DA396',
+                            pale: '#E3EBE6',
+                        },
+                        wine: {
+                            DEFAULT: '#9E2A2B',
+                            dark: '#7D1F20',
+                            soft: '#B84A4B',
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'postal': '0 14px 40px -12px rgba(27, 67, 50, 0.12), 0 4px 12px -4px rgba(27, 67, 50, 0.06)',
+                        'seal': '0 4px 10px rgba(158, 42, 43, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Textura sutil de papel editorial en el fondo */
+        body {
+            background-color: #F4EFE6;
+            background-image:
+                radial-gradient(at 15% 15%, rgba(250, 247, 242, 0.85) 0px, transparent 55%),
+                radial-gradient(at 85% 85%, rgba(234, 225, 211, 0.9) 0px, transparent 55%),
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.032'/%3E%3C/svg%3E");
+            color: #1B4332;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Animación suave al cambiar de día */
+        @keyframes fadeSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-day-enter {
+            animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animación sutil para el sello de lacre */
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .wax-seal-hover:hover {
+            animation: gentlePulse 1.8s ease-in-out infinite;
+        }
+
+        /* Scrollbar elegante para el menú lateral */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #EAE1D3;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #4A735B;
+            border-radius: 9999px;
+        }
+
+        /* Canvas de nieve sutil detrás del contenido */
+        #snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col selection:bg-pine-pale selection:text-pine-dark">
+
+    <!-- Lienzo para copos de nieve muy sutiles -->
+    <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+    <!-- ===================================================================== -->
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR FIJA                                     -->
+    <!-- ===================================================================== -->
+    <header class="fixed top-0 inset-x-0 z-40 bg-beige-base/90 backdrop-blur-md border-b border-beige-border/80 transition-colors">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+
+            <!-- Izquierda: Botón Menú de Hamburguesa -->
+            <button
+                id="btn-open-drawer"
+                type="button"
+                aria-label="Abrir calendario de días"
+                aria-expanded="false"
+                class="p-2.5 -ml-2 rounded-xl text-pine-dark hover:bg-beige-deep/70 active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-pine-soft/40 flex items-center gap-2 group"
+            >
+                <svg class="w-6 h-6 transition-transform duration-300 group-hover:scale-105" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h12.5m-12.5 5.25h16.5" />
+                </svg>
+                <span class="hidden sm:inline text-xs font-medium tracking-widest uppercase text-pine-mid">Días</span>
+            </button>
+
+            <!-- Centro: Título "Nuestro Adviento" -->
+            <div class="flex items-center gap-2 select-none">
+                <h1 class="font-serif text-base sm:text-xl font-semibold tracking-wide text-pine-dark text-center">
+                    Calendario de Adviento <span class="hidden sm:inline font-normal italic text-pine-soft">— Versión Juan</span>
+                </h1>
+                <!-- Pequeño detalle en rojo vino: corazón minimalista -->
+                <svg class="w-3.5 h-3.5 text-wine flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+            </div>
+
+            <!-- Derecha: Indicador de progreso -->
+            <div
+                id="header-progress"
+                class="text-xs font-medium tracking-wider text-pine-mid bg-beige-deep/80 border border-beige-border px-3 py-1.5 rounded-full whitespace-nowrap"
+            >
+                Día -- de 24
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MENÚ LATERAL (DRAWER) CON LOS 24 DÍAS Y MODO VISTA PREVIA             -->
+    <!-- ===================================================================== -->
+    <div id="drawer-overlay" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+        <!-- Fondo oscurecido con desenfoque -->
+        <div
+            id="drawer-backdrop"
+            class="fixed inset-0 bg-pine-dark/35 backdrop-blur-[2px] opacity-0 transition-opacity duration-300"
+        ></div>
+
+        <!-- Panel deslizable desde la izquierda -->
+        <aside
+            id="drawer-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Lista de días del Calendario de Adviento"
+            class="fixed top-0 left-0 bottom-0 w-[85vw] max-w-sm bg-beige-light border-r border-beige-border shadow-2xl transform -translate-x-full transition-transform duration-300 ease-out flex flex-col"
+        >
+            <!-- Encabezado del Drawer -->
+            <div class="px-6 py-5 border-b border-beige-border flex items-center justify-between bg-beige-base/60">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.2em] text-pine-soft font-semibold">Diciembre</p>
+                    <h2 class="font-serif text-xl font-semibold text-pine-dark mt-0.5">24 Días Contigo</h2>
+                </div>
+                <button
+                    id="btn-close-drawer"
+                    type="button"
+                    aria-label="Cerrar menú"
+                    class="p-2 rounded-xl text-pine-mid hover:bg-beige-deep hover:text-pine-dark transition-colors"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Estado actual de desbloqueo -->
+            <div class="px-6 py-3 bg-pine-pale/40 border-b border-beige-border/60 flex items-center justify-between text-xs text-pine-mid">
+                <span id="drawer-unlock-summary">Desbloqueados: 0 / 24</span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-wine"></span>
+                    <span>Viendo</span>
+                </span>
+            </div>
+
+            <!-- Lista / Cuadrícula de los 24 días -->
+            <nav class="flex-1 overflow-y-auto custom-scroll p-4">
+                <ul id="drawer-days-list" class="grid grid-cols-2 gap-2.5">
+                    <!-- Se renderiza dinámicamente con JS -->
+                </ul>
+            </nav>
+
+            <!-- Sección discreta: Modo Vista Previa para el creador -->
+            <div class="p-4 border-t border-beige-border bg-beige-base/80">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="preview-mode-select" class="text-[11px] font-semibold uppercase tracking-wider text-pine-soft flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-pine-mid" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        Modo Vista Previa (Solo para pruebas)
+                    </label>
+                </div>
+                <select
+                    id="preview-mode-select"
+                    class="w-full text-xs bg-beige-light border border-beige-border text-pine-dark rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-pine-soft/40 cursor-pointer"
+                >
+                    <option value="real">Fecha real (Hoy)</option>
+                    <option value="dec1">Simular 1 Dic (Día 1 abierto)</option>
+                    <option value="dec15">Simular 15 Dic (Hasta foto de Rafa)</option>
+                    <option value="dec18">Simular 18 Dic (Hasta el bono PNG)</option>
+                    <option value="dec24">Simular 24 Dic (Todos desbloqueados)</option>
+                </select>
+                <p id="preview-mode-hint" class="text-[11px] text-pine-soft/90 mt-1.5 leading-snug">
+                    Usa este selector para revisar cualquier día y probar el bono descargable.
+                </p>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CONTENIDO PRINCIPAL                                                   -->
+    <!-- ===================================================================== -->
+    <main class="relative z-10 flex-1 pt-24 pb-14 px-4 sm:px-6 flex flex-col items-center justify-center">
+        <div id="main-stage" class="w-full max-w-xl mx-auto">
+            <!-- Aquí se inyecta la vista del día actual o la pantalla de cuenta regresiva previa al 1 de diciembre -->
+        </div>
+    </main>
+
+    <!-- Pie de página discreto -->
+    <footer class="relative z-10 py-5 text-center text-xs text-pine-soft/80 border-t border-beige-border/50 bg-beige-base/40">
+        <p class="font-serif italic">Hecho con cariño para cada día de diciembre</p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- NOTIFICACIÓN SUAVE (TOAST) PARA DÍAS BLOQUEADOS                       -->
+    <!-- ===================================================================== -->
+    <div
+        id="toast-container"
+        role="status"
+        aria-live="polite"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-[90vw] max-w-md pointer-events-none flex justify-center"
+    >
+        <div
+            id="toast-box"
+            class="opacity-0 translate-y-4 transition-all duration-300 bg-pine-dark text-beige-light px-5 py-3.5 rounded-2xl shadow-xl border border-pine-soft/40 flex items-center gap-3 text-sm"
+        >
+            <span class="w-2 h-2 rounded-full bg-wine flex-shrink-0"></span>
+            <span id="toast-message" class="leading-snug">Mensaje</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA JAVASCRIPT & DATOS CENTRALIZADOS                               -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * ============================================================================
+         * FOTO DE RAFA (DÍA 15)
+         * ============================================================================
+         * Pega aquí el enlace o la ruta de la foto real de Rafa (ej. "img/rafa.jpg"
+         * o "https://..."). Si se deja vacío "", se mostrará una tierna ilustración
+         * de gatito dentro del marco Polaroid.
+         * ============================================================================
+         */
+        const FOTO_DIA_15_URL = "img/rafa.webp";
+
+        /**
+         * ============================================================================
+         * CONFIGURACIÓN DE LOS 24 DÍAS DEL CALENDARIO DE ADVIENTO — VERSIÓN JUAN
+         * ============================================================================
+         */
+        const DAYS_DATA = [
+            {
+                day: 1,
+                title: "Nuestro propio calendario",
+                message: "Hola, amor mío. Después de perder el de Blush Bar, decidí hacerte mi propio calendario de adviento, a mi manera. No quiero que seas espectadora; quiero que tengas detalles personalizados que, de diferentes formas, te muestren cuánto te amo. El regalo del día uno es justamente este proyecto, jaja. Fue bastante difícil de hacer, pero lo hice con todo mi amor y espero que te guste. ¡Te amo!",
+                illustration: "envelope_love"
+            },
+            {
+                day: 2,
+                title: "En diciembre llegaban las brisas",
+                message: "Empecemos suave. Espero que disfrutes muchísimo este libro.",
+                bookNote: "Dato del libro: Escrita por la autora barranquillera Marvel Moreno y publicada en 1987, es considerada una de las grandes novelas colombianas del siglo XX —elogiada incluso por Gabriel García Márquez—. A través de las historias de Dora, Catalina y Beatriz, retrata con una fuerza única la libertad y el mundo interior de las mujeres en el Caribe.",
+                illustration: "open_book"
+            },
+            {
+                day: 3,
+                title: "Esa mirada que me encanta",
+                message: "Para hoy quería darte un pequeño detalle por algo que noto y me encanta todos los días: amo tus ojos, y con esta pestañina se te ven espectaculares.",
+                illustration: "star_ornament"
+            },
+            {
+                day: 4,
+                title: "Noche de seda",
+                message: "Para el día de hoy quería darte un gorrito de seda para que no se te maltrate ni se te ponga el pelo feo, porque siento que sufres mucho por eso, jaja. Además, aprovechando el día 4... quiero verte así, jaja, con el gorrito puesto.",
+                illustration: "gift_box"
+            },
+            {
+                day: 5,
+                title: "Un infaltable que me enseñaste",
+                message: "Este regalo nunca sobra, jaja. Desde que me enseñaste este producto la verdad es que siempre lo tengo conmigo. ¡Gracias, es demasiado bueno!",
+                illustration: "pine_branch"
+            },
+            {
+                day: 6,
+                title: "Para tu mesita de noche",
+                message: "En el día 6 quería darte un producto infaltable en tu mesita de noche: el agua de rosas. Espero que huela delicioso y que te guste mucho.",
+                illustration: "wreath"
+            },
+            {
+                day: 7,
+                title: "Noche de Velitas",
+                message: "Como no podía faltar este día —después de confirmarle a tu tía, jaja—, aquí tienes unas velitas para que las prendamos juntos esta noche. ¡Te amo!",
+                illustration: "candle"
+            },
+            {
+                day: 8,
+                title: "¿Combinan o no combinan?",
+                message: "Espero que estos cuadritos combinen con tus nuevas brochas. A la fecha en que escribo esto todavía no han llegado y ni me acuerdo bien cómo son, jaja, pero está muy bonito. ¡Espero que te guste!",
+                illustration: "gift_box"
+            },
+            {
+                day: 9,
+                title: "Para tus labios",
+                message: "Hoy quería darte un hidratante que dicen que es buenísimo para tu boquita. Me encantan muchísimo tus labios.",
+                illustration: "mistletoe"
+            },
+            {
+                day: 10,
+                title: "Cositas rosaditas",
+                message: "Hablando de cositas rosaditas, me dijiste que esta mascarilla es súper buena, así que ¡probémosla, jaja! Me cuentas cómo te va.",
+                illustration: "hot_cocoa"
+            },
+            {
+                day: 11,
+                title: "Doble función y cuenta regresiva",
+                message: "Para que no solo te quite el maquillaje, sino que también te ayude a ponértelo. ¡Feliz día, mi amor! Por cierto, en exactamente un mes cumples años... ¡qué emoción!",
+                illustration: "bells"
+            },
+            {
+                day: 12,
+                title: "Confianza ciega en Farmatodo",
+                message: "La señora de Farmatodo dice que es buenísimo, jajaja. Y según yo, algún día que fuimos dijiste que querías este. Espero sí haberle pegado, aunque aquí sí dudo mucho, jaja.",
+                illustration: "snowglobe"
+            },
+            {
+                day: 13,
+                title: "Mujeres que corren con los lobos",
+                message: "Empezamos con el regalo más grande del día. Espero que este libro también te guste muchísimo.",
+                bookNote: "Dato del libro: Escrito por la psicoanalista junguiana Clarissa Pinkola Estés, es un clásico inspirador que recorre mitos, leyendas y cuentos de todo el mundo para reconectar con la intuición, la creatividad y la fuerza de la 'Mujer Salvaje'.",
+                illustration: "open_book"
+            },
+            {
+                day: 14,
+                title: "Doble dosis de ternura",
+                message: "¡A falta de una, hay dos! Espero que te guste esta mascarilla; tiene un panda súper lindo y, como tú eres linda, me acordó a ti.",
+                illustration: "pine_branch"
+            },
+            {
+                day: 15,
+                title: "Nuestra familia",
+                message: "Creo que la foto se explica sola. No solo eres mi mujer, también eres la mamá de nuestro primer hijo, ¡y él te ama muchísimo! Gracias por animarme a dar este paso; cada vez que veo a Rafa pienso en ti. Tú lo escogiste, jaja, pero no le digas. Lograste agrandar la familia.",
+                illustration: "cat_rafa",
+                isRafaPhoto: true
+            },
+            {
+                day: 16,
+                title: "Misión de hoy",
+                message: "¿Te acuerdas que dijiste que era muy bonito? ¡Aquí está! Espero que te guste. Por favor úsalo hoy, jaja, y envíame foto.",
+                illustration: "gift_box"
+            },
+            {
+                day: 17,
+                title: "Un toque dulce",
+                message: "¡Tus gomitas favoritas para alegrarte el día!",
+                illustration: "hot_cocoa"
+            },
+            {
+                day: 18,
+                title: "El bono especial",
+                message: "Hoy te dejo aquí mismo un bono descargable que te permite pedirme un favor en contra de mi voluntad, jaja. ¡Úsalo con sabiduría!",
+                illustration: "envelope_love",
+                isVoucher: true
+            },
+            {
+                day: 19,
+                title: "Plan B por si acaso",
+                message: "Por si el día 16 fallé, jaja, mejor aseguro aquí. No le tomé foto al tono, solo a la marca, así que espero que si el anterior no era, este sí lo sea... y si sí le pegué, ¡ahora tienes dos tonos!",
+                illustration: "wreath"
+            },
+            {
+                day: 20,
+                title: "26 años y el mejor motivo",
+                message: "Hoy quería recordarte que te amo muchísimo. Probablemente en esta fecha hace 26 años me dieron la vida, pero tú me diste las ganas de vivirla. Amo ser tu pareja. Ya te la he dedicado antes, pero 'Amor Mío' de Frank Sark me recuerda demasiado a ti.",
+                illustration: "candle"
+            },
+            {
+                day: 21,
+                title: "Los siete maridos de Evelyn Hugo",
+                message: "El último libro de esta temporada. Espero que este también te guste mucho. Cuando vayas acabando los libros me avisas para buscar un video resumen y comentarlos juntos.",
+                bookNote: "Dato del libro: Esta adictiva novela de Taylor Jenkins Reid sigue a una legendaria estrella del Hollywood clásico que decide contar, por fin, toda la verdad detrás de su fama, sus siete matrimonios y un gran amor prohibido.",
+                illustration: "open_book"
+            },
+            {
+                day: 22,
+                title: "¡Nos fuimos para Valledupar!",
+                message: "¡Nos fuimos a Valledupar! Recuerda que mañana manejamos, así que échate estas goticas en los ojos para evitar problemas, jaja. Amo que seas una chica independiente que maneje sola... me excita, jaja.",
+                illustration: "lantern"
+            },
+            {
+                day: 23,
+                title: "Nuestro hogar",
+                message: "Amor, hoy quiero que tomes este detalle como el inicio de nuestras Navidades juntos. Desde hoy, cada Navidad tendremos un espacio en el mundo para los dos que podemos llamar hogar: nuestro pequeño lugar en el mundo, con un gato... o quizás dos, jaja. ¡Gracias por ayudarme a construir esto!",
+                illustration: "christmas_tree"
+            },
+            {
+                day: 24,
+                title: "¡HAMILTON y Feliz Navidad!",
+                message: "¡HAMILTON! ¡Nos fuimos! Feliz Navidad y feliz año nuevo, mi amor. Espero que te haya gustado este Calendario de Adviento versión Juan. ¡Te amo! Feliz día.",
+                illustration: "snowglobe"
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * ILUSTRACIONES VECTORIALES NAVIDEÑAS (SVG)
+         * Paleta estricta: Verde bosque (#1B4332, #2D5A3F, #4A735B), Beige (#EAE1D3, #DFD3C0)
+         * y toques muy puntuales de Rojo Vino (#9E2A2B).
+         * ============================================================================
+         */
+        const ILLUSTRATIONS = {
+            pine_branch: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 92C58 84 102 62 156 32" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Agujas de pino -->
+                    <path d="M46 84L38 66M56 80L50 60M70 74L64 52M84 68L80 44M98 61L96 38M114 53L114 31M130 45L132 25" stroke="#2D5A3F" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M52 83L66 96M68 76L84 88M84 69L102 79M100 61L118 69M118 52L136 58M134 43L150 47" stroke="#4A735B" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Bayas puntuales en rojo vino -->
+                    <circle cx="88" cy="65" r="5" fill="#9E2A2B"/>
+                    <circle cx="98" cy="70" r="4.2" fill="#9E2A2B"/>
+                    <circle cx="94" cy="58" r="3.8" fill="#7D1F20"/>
+                    <circle cx="86.5" cy="63.5" r="1.2" fill="#FAF7F2" opacity="0.8"/>
+                    <circle cx="96.8" cy="68.8" r="1" fill="#FAF7F2" opacity="0.8"/>
+                </svg>
+            `,
+            candle: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Halo suave -->
+                    <circle cx="90" cy="34" r="22" fill="#EAE1D3" opacity="0.75"/>
+                    <!-- Llama -->
+                    <path d="M90 18C90 18 98 29 98 35C98 39.4 94.4 43 90 43C85.6 43 82 39.4 82 35C82 29 90 18 90 18Z" fill="#9E2A2B"/>
+                    <path d="M90 26C90 26 94 32 94 35.5C94 37.7 92.2 39.5 90 39.5C87.8 39.5 86 37.7 86 35.5C86 32 90 26 90 26Z" fill="#FAF7F2"/>
+                    <!-- Mecha -->
+                    <path d="M90 43V49" stroke="#1B4332" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Cuerpo de la vela -->
+                    <rect x="74" y="49" width="32" height="52" rx="4" fill="#FAF7F2" stroke="#2D5A3F" stroke-width="2"/>
+                    <path d="M74 58C79 62 84 56 90 60C96 64 101 57 106 60" stroke="#DFD3C0" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Base y hojas -->
+                    <path d="M52 101H128" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M68 100C60 92 52 92 46 95C53 102 62 103 68 100Z" fill="#2D5A3F"/>
+                    <path d="M112 100C120 92 128 92 134 95C127 102 118 103 112 100Z" fill="#4A735B"/>
+                </svg>
+            `,
+            hot_cocoa: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Vapor sutil -->
+                    <path d="M76 38C73 32 79 27 76 20" stroke="#4A735B" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+                    <path d="M90 35C87 28 93 23 90 16" stroke="#4A735B" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+                    <path d="M104 38C101 32 107 27 104 20" stroke="#4A735B" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+                    <!-- Asa -->
+                    <path d="M116 58H124C130.6 58 135 63 135 69.5C135 76 130.6 81 124 81H116" stroke="#1B4332" stroke-width="2.5"/>
+                    <!-- Taza verde bosque -->
+                    <path d="M62 49H118V82C118 93 109 101 98 101H82C71 101 62 93 62 82V49Z" fill="#2D5A3F" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Crema superior -->
+                    <ellipse cx="90" cy="49" rx="28" ry="6" fill="#FAF7F2" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Pequeño corazón rojo vino en la taza -->
+                    <path d="M90 83L84.2 77.6C82.1 75.6 82.1 72.3 84.2 70.3C86 68.6 88.8 68.8 90 70.8C91.2 68.8 94 68.6 95.8 70.3C97.9 72.3 97.9 75.6 95.8 77.6L90 83Z" fill="#9E2A2B"/>
+                    <!-- Platillo -->
+                    <path d="M52 103H128" stroke="#1B4332" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+            `,
+            gift_box: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Caja -->
+                    <rect x="58" y="52" width="64" height="50" rx="5" fill="#E3EBE6" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Tapa -->
+                    <rect x="52" y="40" width="76" height="14" rx="4" fill="#2D5A3F" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Cinta vertical rojo vino -->
+                    <rect x="85" y="40" width="10" height="62" fill="#9E2A2B"/>
+                    <!-- Lazo superior rojo vino -->
+                    <path d="M90 40C84 26 67 24 68 34C69 40 82 40 90 40Z" stroke="#9E2A2B" stroke-width="2.5" fill="#9E2A2B" fill-opacity="0.18"/>
+                    <path d="M90 40C96 26 113 24 112 34C111 40 98 40 90 40Z" stroke="#9E2A2B" stroke-width="2.5" fill="#9E2A2B" fill-opacity="0.18"/>
+                    <circle cx="90" cy="40" r="3.5" fill="#7D1F20"/>
+                </svg>
+            `,
+            wreath: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Anillo principal de corona -->
+                    <circle cx="90" cy="60" r="36" stroke="#2D5A3F" stroke-width="11" stroke-dasharray="10 5"/>
+                    <circle cx="90" cy="60" r="36" stroke="#1B4332" stroke-width="3"/>
+                    <circle cx="90" cy="60" r="28" stroke="#4A735B" stroke-width="2" stroke-dasharray="4 6"/>
+                    <!-- Bayas pequeñas -->
+                    <circle cx="62" cy="44" r="2.8" fill="#9E2A2B"/>
+                    <circle cx="118" cy="44" r="2.8" fill="#9E2A2B"/>
+                    <circle cx="56" cy="70" r="2.8" fill="#9E2A2B"/>
+                    <circle cx="124" cy="70" r="2.8" fill="#9E2A2B"/>
+                    <!-- Moño rojo vino inferior -->
+                    <path d="M90 95L79 109M90 95L101 109" stroke="#9E2A2B" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M90 94C83 88 73 91 75 97C77 101 85 98 90 94Z" fill="#9E2A2B"/>
+                    <path d="M90 94C97 88 107 91 105 97C103 101 95 98 90 94Z" fill="#9E2A2B"/>
+                </svg>
+            `,
+            christmas_tree: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Tronco -->
+                    <rect x="84" y="92" width="12" height="15" rx="2" fill="#1B4332"/>
+                    <!-- Niveles del árbol -->
+                    <path d="M90 24L68 54H112L90 24Z" fill="#4A735B" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M90 42L60 74H120L90 42Z" fill="#2D5A3F" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M90 60L52 94H128L90 60Z" fill="#1B4332" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Estrella superior -->
+                    <path d="M90 12L92.4 17.6L98.5 18.2L93.8 22.1L95.2 28L90 24.9L84.8 28L86.2 22.1L81.5 18.2L87.6 17.6L90 12Z" fill="#DFD3C0" stroke="#1B4332" stroke-width="1.4"/>
+                    <!-- Esferas discretas en rojo vino -->
+                    <circle cx="83" cy="64" r="3.5" fill="#9E2A2B"/>
+                    <circle cx="101" cy="78" r="3.8" fill="#9E2A2B"/>
+                    <circle cx="75" cy="84" r="3.2" fill="#FAF7F2"/>
+                </svg>
+            `,
+            mistletoe: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Tallos -->
+                    <path d="M90 22V68M90 42L65 76M90 42L115 76" stroke="#1B4332" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- Hojas de muérdago -->
+                    <ellipse cx="64" cy="70" rx="14" ry="7" transform="rotate(-35 64 70)" fill="#2D5A3F" stroke="#1B4332" stroke-width="1.5"/>
+                    <ellipse cx="116" cy="70" rx="14" ry="7" transform="rotate(35 116 70)" fill="#2D5A3F" stroke="#1B4332" stroke-width="1.5"/>
+                    <ellipse cx="76" cy="86" rx="13" ry="6.5" transform="rotate(-18 76 86)" fill="#4A735B" stroke="#1B4332" stroke-width="1.5"/>
+                    <ellipse cx="104" cy="86" rx="13" ry="6.5" transform="rotate(18 104 86)" fill="#4A735B" stroke="#1B4332" stroke-width="1.5"/>
+                    <!-- Bayas blancas/crema -->
+                    <circle cx="90" cy="74" r="4.5" fill="#FAF7F2" stroke="#1B4332" stroke-width="1.5"/>
+                    <circle cx="83" cy="79" r="3.8" fill="#FAF7F2" stroke="#1B4332" stroke-width="1.5"/>
+                    <circle cx="97" cy="79" r="3.8" fill="#FAF7F2" stroke="#1B4332" stroke-width="1.5"/>
+                    <!-- Lazo rojo vino arriba -->
+                    <path d="M90 24C82 16 71 19 74 26C76 30 85 27 90 24Z" fill="#9E2A2B"/>
+                    <path d="M90 24C98 16 109 19 106 26C104 30 95 27 90 24Z" fill="#9E2A2B"/>
+                    <circle cx="90" cy="24" r="3" fill="#7D1F20"/>
+                </svg>
+            `,
+            star_ornament: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Cuerda -->
+                    <path d="M90 8V30" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Estrella principal de 8 puntas estilizada -->
+                    <path d="M90 28L98 54L124 62L98 70L90 96L82 70L56 62L82 54L90 28Z" fill="#2D5A3F" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M90 42L94 56L108 62L94 68L90 82L86 68L72 62L86 56L90 42Z" fill="#FAF7F2"/>
+                    <!-- Centro en rojo vino -->
+                    <circle cx="90" cy="62" r="5" fill="#9E2A2B"/>
+                    <!-- Destellos -->
+                    <circle cx="52" cy="40" r="2" fill="#4A735B"/>
+                    <circle cx="128" cy="40" r="2" fill="#4A735B"/>
+                    <circle cx="124" cy="88" r="2.2" fill="#4A735B"/>
+                    <circle cx="56" cy="88" r="2.2" fill="#4A735B"/>
+                </svg>
+            `,
+            bells: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Campana izquierda -->
+                    <g transform="rotate(-16 74 68)">
+                        <path d="M58 78C58 60 65 46 74 46C83 46 90 60 90 78L94 84H54L58 78Z" fill="#EAE1D3" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                        <circle cx="74" cy="87" r="4" fill="#2D5A3F"/>
+                    </g>
+                    <!-- Campana derecha -->
+                    <g transform="rotate(16 106 68)">
+                        <path d="M90 78C90 60 97 46 106 46C115 46 122 60 122 78L126 84H86L90 78Z" fill="#FAF7F2" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                        <circle cx="106" cy="87" r="4" fill="#2D5A3F"/>
+                    </g>
+                    <!-- Hojas de acebo -->
+                    <path d="M88 38C76 30 64 34 62 42C70 46 80 44 88 38Z" fill="#2D5A3F"/>
+                    <path d="M92 38C104 30 116 34 118 42C110 46 100 44 92 38Z" fill="#4A735B"/>
+                    <!-- Cinta roja vino -->
+                    <circle cx="90" cy="39" r="5" fill="#9E2A2B"/>
+                </svg>
+            `,
+            envelope_love: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Sobre -->
+                    <rect x="44" y="34" width="92" height="60" rx="6" fill="#FAF7F2" stroke="#1B4332" stroke-width="2"/>
+                    <path d="M46 36L90 69L134 36" stroke="#2D5A3F" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M46 92L75 66M134 92L105 66" stroke="#DFD3C0" stroke-width="1.8" stroke-linecap="round"/>
+                    <!-- Ramita decorativa -->
+                    <path d="M126 32C134 24 142 22 148 24" stroke="#2D5A3F" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Sello de lacre rojo vino -->
+                    <circle cx="90" cy="68" r="10" fill="#9E2A2B"/>
+                    <circle cx="90" cy="68" r="7" stroke="#FAF7F2" stroke-width="1" stroke-dasharray="2 2" opacity="0.6"/>
+                    <path d="M90 71.5L87.3 68.9C86.3 67.9 86.3 66.3 87.3 65.4C88.1 64.6 89.4 64.7 90 65.6C90.6 64.7 91.9 64.6 92.7 65.4C93.7 66.3 93.7 67.9 92.7 68.9L90 71.5Z" fill="#FAF7F2"/>
+                </svg>
+            `,
+            lantern: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Aro superior -->
+                    <circle cx="90" cy="18" r="6" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Techo -->
+                    <path d="M70 36C74 26 82 24 90 24C98 24 106 26 110 36H70Z" fill="#1B4332"/>
+                    <!-- Cuerpo de vidrio -->
+                    <rect x="68" y="36" width="44" height="54" rx="3" fill="#FAF7F2" stroke="#1B4332" stroke-width="2"/>
+                    <path d="M90 36V90" stroke="#4A735B" stroke-width="1.4" opacity="0.5"/>
+                    <!-- Luz interior -->
+                    <circle cx="90" cy="64" r="13" fill="#EAE1D3"/>
+                    <path d="M90 54C90 54 95 61 95 65C95 67.8 92.8 70 90 70C87.2 70 85 67.8 85 65C85 61 90 54 90 54Z" fill="#9E2A2B"/>
+                    <rect x="86" y="71" width="8" height="17" fill="#DFD3C0"/>
+                    <!-- Base -->
+                    <rect x="62" y="90" width="56" height="9" rx="3" fill="#2D5A3F" stroke="#1B4332" stroke-width="2"/>
+                </svg>
+            `,
+            snowglobe: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Esfera de cristal -->
+                    <circle cx="90" cy="54" r="37" fill="#FAF7F2" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Nieve base interior -->
+                    <path d="M58 72C68 67 112 67 122 72C115 84 103 91 90 91C77 91 65 84 58 72Z" fill="#EAE1D3"/>
+                    <!-- Pinos internos -->
+                    <path d="M90 34L77 68H103L90 34Z" fill="#2D5A3F"/>
+                    <path d="M74 48L66 69H82L74 48Z" fill="#4A735B"/>
+                    <!-- Copos de nieve -->
+                    <circle cx="72" cy="38" r="1.8" fill="#8DA396"/>
+                    <circle cx="108" cy="40" r="2" fill="#8DA396"/>
+                    <circle cx="114" cy="56" r="1.5" fill="#8DA396"/>
+                    <circle cx="66" cy="56" r="1.5" fill="#8DA396"/>
+                    <!-- Estrella roja en el pino -->
+                    <circle cx="90" cy="34" r="3" fill="#9E2A2B"/>
+                    <!-- Base del globo -->
+                    <path d="M62 86H118L124 102H56L62 86Z" fill="#1B4332"/>
+                    <rect x="78" y="91" width="24" height="5" rx="2.5" fill="#EAE1D3"/>
+                </svg>
+            `,
+            open_book: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Tapa trasera verde bosque -->
+                    <path d="M26 36C48 30 74 34 90 44C106 34 132 30 154 36V94C132 88 106 92 90 100C74 92 48 88 26 94V36Z" fill="#2D5A3F" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- Páginas crema -->
+                    <path d="M32 32C52 27 74 31 90 41C106 31 128 27 148 32V87C128 82 106 86 90 95C74 86 52 82 32 87V32Z" fill="#FAF7F2" stroke="#1B4332" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M90 41V95" stroke="#1B4332" stroke-width="1.6"/>
+                    <!-- Líneas de texto sutiles -->
+                    <path d="M44 46H76M44 55H76M44 64H70M104 46H136M104 55H136M104 64H130" stroke="#DFD3C0" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Separador de cinta rojo vino -->
+                    <path d="M116 32V74L121 69L126 74V30" fill="#9E2A2B"/>
+                    <!-- Destellos navideños -->
+                    <circle cx="90" cy="20" r="2.2" fill="#4A735B"/>
+                    <circle cx="74" cy="24" r="1.4" fill="#9E2A2B"/>
+                    <circle cx="106" cy="24" r="1.4" fill="#9E2A2B"/>
+                </svg>
+            `,
+            cat_rafa: `
+                <svg viewBox="0 0 180 120" class="w-40 h-28 mx-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Orejas -->
+                    <path d="M62 46L56 22L78 34" fill="#EAE1D3" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M118 46L124 22L102 34" fill="#EAE1D3" stroke="#1B4332" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M63 40L60 28L72 35" fill="#DFD3C0"/>
+                    <path d="M117 40L120 28L108 35" fill="#DFD3C0"/>
+                    <!-- Cabeza -->
+                    <ellipse cx="90" cy="62" rx="34" ry="29" fill="#FAF7F2" stroke="#1B4332" stroke-width="2"/>
+                    <!-- Ojos cerrados felices / tiernos -->
+                    <path d="M74 58C76 54 81 54 83 58" stroke="#1B4332" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M97 58C99 54 104 54 106 58" stroke="#1B4332" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Nariz y boquita -->
+                    <path d="M87 65H93L90 69L87 65Z" fill="#9E2A2B"/>
+                    <path d="M90 69C90 73 85 74 83 72M90 69C90 73 95 74 97 72" stroke="#1B4332" stroke-width="1.6" stroke-linecap="round"/>
+                    <!-- Bigotes -->
+                    <path d="M58 62H45M59 68H47M122 62H135M121 68H133" stroke="#4A735B" stroke-width="1.5" stroke-linecap="round"/>
+                    <!-- Bufanda / moño navideño rojo vino -->
+                    <path d="M68 87C78 93 102 93 112 87" stroke="#2D5A3F" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="90" cy="91" r="4.5" fill="#9E2A2B"/>
+                    <!-- Corazoncito flotando -->
+                    <path d="M138 36L134.5 32.7C133.2 31.5 133.2 29.5 134.5 28.3C135.6 27.3 137.3 27.4 138 28.6C138.7 27.4 140.4 27.3 141.5 28.3C142.8 29.5 142.8 31.5 141.5 32.7L138 36Z" fill="#9E2A2B"/>
+                </svg>
+            `
+        };
+
+        /**
+         * ============================================================================
+         * ESTADO GLOBAL DE LA APLICACIÓN
+         * ============================================================================
+         */
+        const state = {
+            previewMode: 'real',   // 'real' | 'dec1' | 'dec12' | 'dec24'
+            selectedDay: null,     // 1..24 o null si aún no inicia diciembre
+            maxUnlockedDay: 0,     // 0..24 según la fecha efectiva
+            targetYear: new Date().getFullYear(),
+            toastTimeout: null,
+            touchStartX: 0,
+            touchEndX: 0
+        };
+
+        // Referencias DOM
+        const dom = {
+            btnOpenDrawer: document.getElementById('btn-open-drawer'),
+            btnCloseDrawer: document.getElementById('btn-close-drawer'),
+            drawerOverlay: document.getElementById('drawer-overlay'),
+            drawerBackdrop: document.getElementById('drawer-backdrop'),
+            drawerPanel: document.getElementById('drawer-panel'),
+            drawerDaysList: document.getElementById('drawer-days-list'),
+            drawerUnlockSummary: document.getElementById('drawer-unlock-summary'),
+            headerProgress: document.getElementById('header-progress'),
+            previewSelect: document.getElementById('preview-mode-select'),
+            previewHint: document.getElementById('preview-mode-hint'),
+            mainStage: document.getElementById('main-stage'),
+            toastBox: document.getElementById('toast-box'),
+            toastMessage: document.getElementById('toast-message')
+        };
+
+        /**
+         * ============================================================================
+         * LÓGICA DE FECHAS Y DESBLOQUEO A MEDIANOCHE (12:00 AM)
+         * ============================================================================
+         */
+
+        /**
+         * Devuelve la fecha efectiva considerando el Modo Vista Previa.
+         */
+        function getEffectiveDate() {
+            const now = new Date();
+            const year = state.targetYear;
+
+            if (state.previewMode === 'dec1') {
+                return new Date(year, 11, 1, now.getHours(), now.getMinutes(), now.getSeconds());
+            }
+            if (state.previewMode === 'dec15') {
+                return new Date(year, 11, 15, now.getHours(), now.getMinutes(), now.getSeconds());
+            }
+            if (state.previewMode === 'dec18') {
+                return new Date(year, 11, 18, now.getHours(), now.getMinutes(), now.getSeconds());
+            }
+            if (state.previewMode === 'dec24') {
+                return new Date(year, 11, 24, 12, 0, 0);
+            }
+            return now;
+        }
+
+        /**
+         * Calcula cuántos días (0 a 24) están desbloqueados en la fecha dada.
+         * Regla: Cada día N se desbloquea el N de diciembre a las 00:00:00 (12:00 AM).
+         */
+        function calculateMaxUnlockedDay(dateObj) {
+            const month = dateObj.getMonth(); // 0 = Enero, 11 = Diciembre
+            const day = dateObj.getDate();
+
+            if (month < 11) {
+                return 0; // Aún no es diciembre
+            }
+            // En diciembre, el día 1 a las 00:00 desbloquea el 1, etc., con tope en 24
+            return Math.min(24, Math.max(0, day));
+        }
+
+        /**
+         * Calcula el tiempo restante hasta las 12:00 AM del próximo día por desbloquear.
+         */
+        function getNextUnlockCountdown(dateObj, maxUnlocked) {
+            if (maxUnlocked >= 24) return null;
+
+            const nextDay = maxUnlocked + 1;
+            const targetDate = new Date(dateObj.getFullYear(), 11, nextDay, 0, 0, 0, 0);
+            const diffMs = targetDate.getTime() - dateObj.getTime();
+
+            if (diffMs <= 0) {
+                return { nextDay, days: 0, hours: 0, minutes: 0, seconds: 0, finished: true };
+            }
+
+            const totalSeconds = Math.floor(diffMs / 1000);
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor((totalSeconds % 86400) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            return { nextDay, days, hours, minutes, seconds, finished: false };
+        }
+
+        function pad2(num) {
+            return String(num).padStart(2, '0');
+        }
+
+        /**
+         * ============================================================================
+         * NOTIFICACIONES TOAST (SIN ALERT NI CONFIRM)
+         * ============================================================================
+         */
+        function showToast(message) {
+            if (state.toastTimeout) {
+                clearTimeout(state.toastTimeout);
+            }
+            dom.toastMessage.textContent = message;
+            dom.toastBox.classList.remove('opacity-0', 'translate-y-4');
+            dom.toastBox.classList.add('opacity-100', 'translate-y-0');
+
+            state.toastTimeout = setTimeout(() => {
+                dom.toastBox.classList.remove('opacity-100', 'translate-y-0');
+                dom.toastBox.classList.add('opacity-0', 'translate-y-4');
+            }, 3400);
+        }
+
+        /**
+         * ============================================================================
+         * CONTROL DEL MENÚ LATERAL (DRAWER)
+         * ============================================================================
+         */
+        function openDrawer() {
+            dom.drawerOverlay.classList.remove('hidden');
+            dom.btnOpenDrawer.setAttribute('aria-expanded', 'true');
+            // Forzar reflujo para activar transiciones CSS
+            requestAnimationFrame(() => {
+                dom.drawerBackdrop.classList.remove('opacity-0');
+                dom.drawerBackdrop.classList.add('opacity-100');
+                dom.drawerPanel.classList.remove('-translate-x-full');
+                dom.drawerPanel.classList.add('translate-x-0');
+            });
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            dom.btnOpenDrawer.setAttribute('aria-expanded', 'false');
+            dom.drawerBackdrop.classList.remove('opacity-100');
+            dom.drawerBackdrop.classList.add('opacity-0');
+            dom.drawerPanel.classList.remove('translate-x-0');
+            dom.drawerPanel.classList.add('-translate-x-full');
+
+            setTimeout(() => {
+                dom.drawerOverlay.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        /**
+         * ============================================================================
+         * RENDERIZADO DE LA INTERFAZ
+         * ============================================================================
+         */
+
+        /**
+         * Actualiza el indicador superior y la lista de los 24 días en el menú.
+         */
+        function renderDrawerAndHeader() {
+            // Indicador superior
+            if (state.selectedDay) {
+                dom.headerProgress.textContent = `Día ${state.selectedDay} de 24`;
+            } else {
+                dom.headerProgress.textContent = `0 de 24`;
+            }
+
+            dom.drawerUnlockSummary.textContent = `Desbloqueados: ${state.maxUnlockedDay} / 24`;
+
+            // Renderizar los 24 botones del menú
+            dom.drawerDaysList.innerHTML = DAYS_DATA.map((item) => {
+                const isUnlocked = item.day <= state.maxUnlockedDay;
+                const isActive = item.day === state.selectedDay;
+
+                if (isUnlocked) {
+                    return `
+                        <li>
+                            <button
+                                type="button"
+                                data-day="${item.day}"
+                                class="day-menu-btn w-full text-left p-3 rounded-xl border transition-all duration-200 flex items-center justify-between group ${
+                                    isActive
+                                        ? 'bg-pine-dark text-beige-light border-pine-dark shadow-md'
+                                        : 'bg-beige-base/70 text-pine-dark border-beige-border hover:bg-pine-pale/60 hover:border-pine-soft/50'
+                                }"
+                            >
+                                <div class="flex items-center gap-2.5">
+                                    <span class="font-serif text-lg font-semibold leading-none">${pad2(item.day)}</span>
+                                    <span class="text-[11px] uppercase tracking-wider ${isActive ? 'text-beige-deep' : 'text-pine-soft'}">Dic</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    ${isActive ? '<span class="w-2 h-2 rounded-full bg-wine" title="Día actual"></span>' : ''}
+                                    <!-- Ícono de sobre abierto -->
+                                    <svg class="w-4 h-4 ${isActive ? 'text-beige-light' : 'text-pine-mid group-hover:text-pine-dark'}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />
+                                    </svg>
+                                </div>
+                            </button>
+                        </li>
+                    `;
+                } else {
+                    return `
+                        <li>
+                            <button
+                                type="button"
+                                data-day="${item.day}"
+                                data-locked="true"
+                                class="day-menu-btn w-full text-left p-3 rounded-xl border border-beige-border/60 bg-beige-deep/40 text-pine-muted hover:bg-beige-deep/70 transition-colors flex items-center justify-between cursor-not-allowed"
+                            >
+                                <div class="flex items-center gap-2.5 opacity-75">
+                                    <span class="font-serif text-lg font-medium leading-none">${pad2(item.day)}</span>
+                                    <span class="text-[11px] uppercase tracking-wider">Dic</span>
+                                </div>
+                                <!-- Ícono de candado -->
+                                <svg class="w-4 h-4 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                                </svg>
+                            </button>
+                        </li>
+                    `;
+                }
+            }).join('');
+        }
+
+        /**
+         * Renderiza la página principal:
+         * - Si aún no es 1 de diciembre: muestra una postal elegante con cuenta regresiva.
+         * - Si ya hay días desbloqueados: muestra la carta del día seleccionado.
+         */
+        function renderMainStage() {
+            const effectiveDate = getEffectiveDate();
+
+            // Caso 1: Aún no inicia el 1 de diciembre (0 días desbloqueados)
+            if (state.maxUnlockedDay === 0 || state.selectedDay === null) {
+                dom.mainStage.innerHTML = `
+                    <section class="animate-day-enter text-center">
+                        <div class="bg-beige-light border border-beige-border rounded-3xl p-8 sm:p-11 shadow-postal relative overflow-hidden">
+                            <!-- Detalle decorativo superior -->
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-pine-pale/70 text-pine-dark text-xs font-medium tracking-widest uppercase mb-6">
+                                <span class="w-1.5 h-1.5 rounded-full bg-wine"></span>
+                                Muy pronto
+                            </div>
+
+                            <div class="mb-6">
+                                ${ILLUSTRATIONS.envelope_love}
+                            </div>
+
+                            <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-pine-dark leading-tight">
+                                Nuestro Adviento comienza pronto
+                            </h2>
+                            <p class="mt-3 text-sm sm:text-base text-pine-mid max-w-md mx-auto leading-relaxed">
+                                Cada noche a las 12:00 AM se abrirá un nuevo sobre con un mensaje pensado especialmente para ti, del 1 al 24 de diciembre.
+                            </p>
+
+                            <!-- Cuenta regresiva en tiempo real -->
+                            <div class="mt-8 bg-beige-base/80 border border-beige-border rounded-2xl p-5">
+                                <p class="text-[11px] uppercase tracking-[0.2em] text-pine-soft font-semibold mb-3">
+                                    Falta para desbloquear el Día 1
+                                </p>
+                                <div id="live-countdown-grid" class="grid grid-cols-4 gap-2 sm:gap-4 max-w-sm mx-auto">
+                                    <div class="bg-beige-light rounded-xl py-3 border border-beige-border/80">
+                                        <div id="cd-days" class="font-serif text-2xl sm:text-3xl font-semibold text-pine-dark">--</div>
+                                        <div class="text-[10px] uppercase tracking-wider text-pine-soft mt-0.5">Días</div>
+                                    </div>
+                                    <div class="bg-beige-light rounded-xl py-3 border border-beige-border/80">
+                                        <div id="cd-hours" class="font-serif text-2xl sm:text-3xl font-semibold text-pine-dark">--</div>
+                                        <div class="text-[10px] uppercase tracking-wider text-pine-soft mt-0.5">Horas</div>
+                                    </div>
+                                    <div class="bg-beige-light rounded-xl py-3 border border-beige-border/80">
+                                        <div id="cd-mins" class="font-serif text-2xl sm:text-3xl font-semibold text-pine-dark">--</div>
+                                        <div class="text-[10px] uppercase tracking-wider text-pine-soft mt-0.5">Min</div>
+                                    </div>
+                                    <div class="bg-beige-light rounded-xl py-3 border border-beige-border/80">
+                                        <div id="cd-secs" class="font-serif text-2xl sm:text-3xl font-semibold text-wine">--</div>
+                                        <div class="text-[10px] uppercase tracking-wider text-pine-soft mt-0.5">Seg</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="mt-6 text-xs text-pine-soft">
+                                ¿Eres el creador? Abre el menú superior izquierdo para activar el <strong>Modo Vista Previa</strong>.
+                            </p>
+                        </div>
+                    </section>
+                `;
+                updateCountdownUI(effectiveDate);
+                return;
+            }
+
+            // Caso 2: Mostrar la página del día seleccionado
+            const dayData = DAYS_DATA.find(d => d.day === state.selectedDay) || DAYS_DATA[0];
+            const svgMarkup = ILLUSTRATIONS[dayData.illustration] || ILLUSTRATIONS.pine_branch;
+            const hasPrev = dayData.day > 1;
+            const isNextUnlocked = dayData.day < state.maxUnlockedDay;
+            const isLastDay = dayData.day === 24;
+
+            // Formatear párrafos si el mensaje tiene saltos de línea
+            const formattedMessage = dayData.message
+                .split('\n')
+                .map(line => `<p class="mb-3 last:mb-0">${line}</p>`)
+                .join('');
+
+            // Bloque opcional: Dato literario (Días 2, 13 y 21)
+            const bookNoteHtml = dayData.bookNote ? `
+                <div class="mt-6 bg-beige-base/90 border border-beige-border rounded-2xl p-4 sm:p-5 text-left max-w-md mx-auto">
+                    <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] font-semibold text-pine-dark mb-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-wine"></span>
+                        <span>Nota literaria</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-pine-mid leading-relaxed italic">
+                        ${dayData.bookNote}
+                    </p>
+                </div>
+            ` : '';
+
+            // Bloque opcional: Marco estilo Polaroid para Rafa (Día 15)
+            const rafaPolaroidHtml = dayData.isRafaPhoto ? `
+                <div class="mt-7 flex justify-center">
+                    <div class="bg-[#FFFEFB] p-3 pb-6 rounded-xl border border-beige-border shadow-postal max-w-[270px] w-full transform -rotate-1 hover:rotate-0 transition-transform duration-300">
+                        <div class="aspect-[9/16] w-full bg-beige-base rounded-lg overflow-hidden border border-beige-border/70 flex flex-col items-center justify-center relative">
+                            ${
+                                FOTO_DIA_15_URL
+                                    ? `<img src="${FOTO_DIA_15_URL}" alt="Foto de Rafa" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                       <div class="hidden w-full h-full flex-col items-center justify-center p-4 text-center">
+                                           ${ILLUSTRATIONS.cat_rafa}
+                                           <span class="text-[11px] text-pine-soft mt-2">Agrega la foto de Rafa en FOTO_DIA_15_URL</span>
+                                       </div>`
+                                    : `<div class="w-full h-full flex flex-col items-center justify-center p-4 text-center">
+                                           ${ILLUSTRATIONS.cat_rafa}
+                                           <span class="text-[11px] text-pine-soft mt-2">Espacio para la foto de Rafa</span>
+                                       </div>`
+                            }
+                        </div>
+                        <div class="mt-3 text-center">
+                            <p class="font-serif italic text-sm text-pine-dark">Rafa · Nuestro primer hijo</p>
+                            <p class="text-[10px] uppercase tracking-widest text-pine-soft mt-0.5">15 de Diciembre</p>
+                        </div>
+                    </div>
+                </div>
+            ` : '';
+
+            // Bloque opcional: Ticket vintage del Bono descargable (Día 18)
+            const voucherHtml = dayData.isVoucher ? `
+                <div class="mt-7 max-w-md mx-auto">
+                    <div class="bg-beige-base border-2 border-pine-dark rounded-2xl p-1.5 shadow-postal relative">
+                        <div class="border border-dashed border-pine-soft/70 rounded-xl p-5 sm:p-6 text-center relative overflow-hidden">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pine-dark text-beige-light text-[10px] uppercase tracking-[0.2em] font-semibold mb-3">
+                                <span>✦ Cupón Especial · Día 18 ✦</span>
+                            </div>
+
+                            <h3 class="font-serif text-lg sm:text-xl font-bold text-pine-dark leading-snug tracking-wide">
+                                BONO VÁLIDO PARA HACER UN FAVOR CONTRA MI VOLUNTAD
+                            </h3>
+
+                            <p class="text-xs text-pine-mid mt-3 leading-relaxed">
+                                Válido para un único uso • Úsalo con sabiduría • De: Juan
+                            </p>
+
+                            <!-- Sello vintage rojo vino -->
+                            <div class="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-wine/60 bg-wine/10 text-wine text-[10px] font-semibold uppercase tracking-widest">
+                                <span class="w-1.5 h-1.5 rounded-full bg-wine"></span>
+                                <span>Sello Oficial de Juan</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button
+                        id="btn-download-voucher"
+                        type="button"
+                        class="mt-4 w-full inline-flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-xl bg-pine-dark text-beige-light hover:bg-pine-mid active:scale-[0.98] transition-all text-sm font-medium shadow-md"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                        </svg>
+                        <span>Descargar mi bono (PNG)</span>
+                    </button>
+                </div>
+            ` : '';
+
+            dom.mainStage.innerHTML = `
+                <article class="animate-day-enter">
+                    <!-- Encabezado Editorial: Número grande + Fecha -->
+                    <div class="text-center mb-6">
+                        <div class="inline-flex items-center gap-3 text-xs uppercase tracking-[0.25em] text-pine-soft font-medium mb-1">
+                            <span class="w-6 h-px bg-pine-soft/50"></span>
+                            <span>${dayData.day} de Diciembre</span>
+                            <span class="w-6 h-px bg-pine-soft/50"></span>
+                        </div>
+                        <div class="font-serif text-6xl sm:text-7xl font-bold text-pine-dark tracking-tight leading-none">
+                            ${pad2(dayData.day)}
+                        </div>
+                    </div>
+
+                    <!-- Tarjeta Estilo Carta / Postal Navideña -->
+                    <div class="bg-beige-light border border-beige-border rounded-3xl p-6 sm:p-10 shadow-postal relative">
+                        <!-- Marco sutil interior -->
+                        <div class="border border-beige-border/70 rounded-2xl p-5 sm:p-8 relative">
+
+                            <!-- Marco para la ilustración navideña SVG -->
+                            <div class="bg-beige-base/75 border border-beige-border/80 rounded-2xl py-5 px-4 mb-7 flex items-center justify-center relative overflow-hidden">
+                                <!-- Esquinas botánicas decorativas sutiles -->
+                                <span class="absolute top-2.5 left-3 w-2 h-2 border-t border-l border-pine-soft/40"></span>
+                                <span class="absolute top-2.5 right-3 w-2 h-2 border-t border-r border-pine-soft/40"></span>
+                                <span class="absolute bottom-2.5 left-3 w-2 h-2 border-b border-l border-pine-soft/40"></span>
+                                <span class="absolute bottom-2.5 right-3 w-2 h-2 border-b border-r border-pine-soft/40"></span>
+                                ${svgMarkup}
+                            </div>
+
+                            <!-- Título del día -->
+                            <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-pine-dark text-center leading-snug mb-5">
+                                ${dayData.title}
+                            </h2>
+
+                            <!-- Mensaje romántico -->
+                            <div class="text-pine-mid text-sm sm:text-base leading-relaxed sm:leading-loose text-center max-w-md mx-auto font-normal">
+                                ${formattedMessage}
+                            </div>
+
+                            ${bookNoteHtml}
+                            ${rafaPolaroidHtml}
+                            ${voucherHtml}
+
+                            <!-- Separador + Sello de lacre rojo vino -->
+                            <div class="mt-8 pt-6 border-t border-beige-border/70 flex flex-col items-center">
+                                <div
+                                    class="wax-seal-hover w-11 h-11 rounded-full bg-wine shadow-seal flex items-center justify-center text-beige-light border-2 border-wine-dark/50"
+                                    title="Con amor"
+                                >
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                    </svg>
+                                </div>
+                                <span class="font-serif italic text-xs text-pine-soft mt-2.5">
+                                    Sobre Nº ${pad2(dayData.day)} · Con todo mi cariño
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de navegación inferior (Día anterior / Día siguiente) -->
+                    <div class="mt-6 flex items-center justify-between gap-3">
+                        <button
+                            id="btn-prev-day"
+                            type="button"
+                            ${!hasPrev ? 'disabled' : ''}
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-medium border transition-all ${
+                                hasPrev
+                                    ? 'bg-beige-light border-beige-border text-pine-dark hover:bg-pine-dark hover:text-beige-light hover:border-pine-dark shadow-sm active:scale-[0.98]'
+                                    : 'bg-beige-deep/40 border-beige-border/50 text-pine-muted cursor-not-allowed opacity-60'
+                            }"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                            </svg>
+                            <span>Día anterior</span>
+                        </button>
+
+                        <button
+                            id="btn-next-day"
+                            type="button"
+                            ${isLastDay ? 'disabled' : ''}
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-medium border transition-all ${
+                                isNextUnlocked
+                                    ? 'bg-pine-dark border-pine-dark text-beige-light hover:bg-pine-mid shadow-sm active:scale-[0.98]'
+                                    : isLastDay
+                                        ? 'bg-beige-deep/40 border-beige-border/50 text-pine-muted cursor-not-allowed opacity-60'
+                                        : 'bg-beige-deep/60 border-beige-border text-pine-soft hover:bg-beige-deep cursor-not-allowed'
+                            }"
+                        >
+                            <span>${isLastDay ? 'Último día' : 'Día siguiente'}</span>
+                            ${
+                                isNextUnlocked
+                                    ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>`
+                                    : !isLastDay
+                                        ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>`
+                                        : ''
+                            }
+                        </button>
+                    </div>
+
+                    <!-- Cuenta regresiva sutil para el próximo desbloqueo -->
+                    <div id="next-unlock-banner" class="mt-6 text-center">
+                        ${
+                            state.maxUnlockedDay < 24
+                                ? `<div class="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 rounded-full bg-beige-deep/75 border border-beige-border text-xs text-pine-mid">
+                                        <span>Próximo sobre (Día ${state.maxUnlockedDay + 1}) en:</span>
+                                        <strong id="inline-countdown" class="font-semibold text-pine-dark tabular-nums">--:--:--</strong>
+                                   </div>`
+                                : `<div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-pine-pale/60 border border-pine-soft/30 text-xs text-pine-dark">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-wine"></span>
+                                        <span>¡Todos los sobres de diciembre están abiertos! Feliz Navidad ✨</span>
+                                   </div>`
+                        }
+                    </div>
+                </article>
+            `;
+
+            // Enlazar eventos de botones de navegación inferior
+            const btnPrev = document.getElementById('btn-prev-day');
+            const btnNext = document.getElementById('btn-next-day');
+            const btnDownloadVoucher = document.getElementById('btn-download-voucher');
+
+            if (btnPrev && hasPrev) {
+                btnPrev.addEventListener('click', () => selectDay(dayData.day - 1));
+            }
+            if (btnNext && !isLastDay) {
+                btnNext.addEventListener('click', () => {
+                    if (isNextUnlocked) {
+                        selectDay(dayData.day + 1);
+                    } else {
+                        showToast(`Aún no es tiempo ✨ Se desbloquea el ${dayData.day + 1} de diciembre a las 12:00 AM`);
+                    }
+                });
+            }
+            if (btnDownloadVoucher) {
+                btnDownloadVoucher.addEventListener('click', downloadVoucherPNG);
+            }
+
+            updateCountdownUI(effectiveDate);
+        }
+
+        /**
+         * Actualiza los contadores de cuenta regresiva en la interfaz y detecta
+         * automáticamente si ya pasaron las 12:00 AM para desbloquear un nuevo día.
+         */
+        function updateCountdownUI(dateObj) {
+            const newMaxUnlocked = calculateMaxUnlockedDay(dateObj);
+            if (newMaxUnlocked !== state.maxUnlockedDay) {
+                syncStateWithDate(true);
+                return;
+            }
+
+            const cd = getNextUnlockCountdown(dateObj, state.maxUnlockedDay);
+            if (!cd) return;
+
+            if (cd.finished) {
+                syncStateWithDate(true);
+                return;
+            }
+
+            // 1. Cuenta regresiva grande (antes del 1 de diciembre)
+            const elDays = document.getElementById('cd-days');
+            const elHours = document.getElementById('cd-hours');
+            const elMins = document.getElementById('cd-mins');
+            const elSecs = document.getElementById('cd-secs');
+
+            if (elDays && elHours && elMins && elSecs) {
+                elDays.textContent = pad2(cd.days);
+                elHours.textContent = pad2(cd.hours);
+                elMins.textContent = pad2(cd.minutes);
+                elSecs.textContent = pad2(cd.seconds);
+            }
+
+            // 2. Cuenta regresiva en línea (debajo de cada tarjeta de día)
+            const elInline = document.getElementById('inline-countdown');
+            if (elInline) {
+                const timeStr = `${pad2(cd.hours)}:${pad2(cd.minutes)}:${pad2(cd.seconds)}`;
+                elInline.textContent = cd.days > 0 ? `${cd.days}d ${timeStr}` : timeStr;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * GENERADOR DE BONO DESCARGABLE EN PNG (1200x600px) — DÍA 18
+         * ============================================================================
+         */
+        function downloadVoucherPNG() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1200;
+                canvas.height = 600;
+                const ctx = canvas.getContext('2d');
+
+                // 1. Fondo beige cálido con degradado sutil
+                const bgGrad = ctx.createLinearGradient(0, 0, 1200, 600);
+                bgGrad.addColorStop(0, '#FAF7F2');
+                bgGrad.addColorStop(1, '#EFE6D8');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, 1200, 600);
+
+                // 2. Marco exterior verde bosque
+                ctx.strokeStyle = '#1E3F2B';
+                ctx.lineWidth = 10;
+                ctx.strokeRect(32, 32, 1136, 536);
+
+                // 3. Marco interior punteado estilo ticket vintage
+                ctx.save();
+                ctx.strokeStyle = '#4A7C59';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([12, 8]);
+                ctx.strokeRect(54, 54, 1092, 492);
+                ctx.restore();
+
+                // 4. Muescas laterales estilo boleto
+                ctx.fillStyle = '#F4EFE6';
+                ctx.beginPath();
+                ctx.arc(32, 300, 26, -Math.PI / 2, Math.PI / 2);
+                ctx.fill();
+                ctx.strokeStyle = '#1E3F2B';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(1168, 300, 26, Math.PI / 2, -Math.PI / 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // 5. Insignia superior verde bosque
+                ctx.fillStyle = '#1E3F2B';
+                ctx.beginPath();
+                ctx.roundRect(410, 88, 380, 44, 22);
+                ctx.fill();
+
+                ctx.fillStyle = '#FAF7F2';
+                ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('✦  CALENDARIO DE ADVIENTO · DÍA 18  ✦', 600, 110);
+
+                // 6. Título principal del bono
+                ctx.fillStyle = '#1E3F2B';
+                ctx.font = '700 46px "Playfair Display", Georgia, serif';
+                ctx.fillText('BONO VÁLIDO PARA HACER UN', 600, 232);
+                ctx.fillText('FAVOR CONTRA MI VOLUNTAD', 600, 296);
+
+                // 7. Línea divisoria decorativa
+                ctx.strokeStyle = '#DFD3C0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(260, 355);
+                ctx.lineTo(940, 355);
+                ctx.stroke();
+
+                // 8. Subtítulo
+                ctx.fillStyle = '#2D5A3F';
+                ctx.font = '500 23px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('Válido para un único uso  •  Úsalo con sabiduría  •  De: Juan', 600, 405);
+
+                // 9. Sello circular rojo vino (esquina inferior derecha)
+                ctx.save();
+                ctx.translate(990, 462);
+                ctx.rotate(-0.14);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, 56, 0, Math.PI * 2);
+                ctx.fillStyle = '#9E2A2B';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(0, 0, 46, 0, Math.PI * 2);
+                ctx.strokeStyle = '#FAF7F2';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#FAF7F2';
+                ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('APROBADO', 0, -8);
+                ctx.font = 'italic 16px "Playfair Display", Georgia, serif';
+                ctx.fillText('Con Amor', 0, 14);
+                ctx.restore();
+
+                // 10. Firma discreta inferior izquierda
+                ctx.fillStyle = '#4A7C59';
+                ctx.font = 'italic 20px "Playfair Display", Georgia, serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('18 de Diciembre · Versión Juan', 96, 488);
+
+                // Descargar como PNG
+                const link = document.createElement('a');
+                link.download = 'bono-favor-especial.png';
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('¡Bono descargado! Úsalo con sabiduría ✨');
+            } catch (err) {
+                console.error('Error al generar el bono PNG:', err);
+                showToast('No se pudo descargar el bono en este navegador.');
+            }
+        }
+
+        /**
+         * Selecciona un día desbloqueado y actualiza la interfaz.
+         */
+        function selectDay(dayNumber) {
+            if (dayNumber < 1 || dayNumber > 24) return;
+
+            if (dayNumber > state.maxUnlockedDay) {
+                showToast(`Aún no es tiempo ✨ Se desbloquea el ${dayNumber} de diciembre a las 12:00 AM`);
+                return;
+            }
+
+            state.selectedDay = dayNumber;
+            renderDrawerAndHeader();
+            renderMainStage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Sincroniza el estado de desbloqueo con la fecha actual (o simulada).
+         */
+        function syncStateWithDate(resetToLatest = true) {
+            const effectiveDate = getEffectiveDate();
+            const unlocked = calculateMaxUnlockedDay(effectiveDate);
+            state.maxUnlockedDay = unlocked;
+
+            if (unlocked === 0) {
+                state.selectedDay = null;
+            } else if (resetToLatest || !state.selectedDay || state.selectedDay > unlocked) {
+                state.selectedDay = unlocked;
+            }
+
+            renderDrawerAndHeader();
+            renderMainStage();
+        }
+
+        /**
+         * ============================================================================
+         * ANIMACIÓN DE COPOS DE NIEVE MUY SUTILES (CANVAS RESPONSIVE)
+         * ============================================================================
+         */
+        function initSnowfall() {
+            const canvas = document.getElementById('snow-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let flakes = [];
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+
+                // Cantidad discreta según tamaño de pantalla
+                const count = width < 640 ? 22 : 38;
+                flakes = Array.from({ length: count }, () => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: Math.random() * 2.2 + 0.9,
+                    speedY: Math.random() * 0.45 + 0.2,
+                    speedX: Math.random() * 0.3 - 0.15,
+                    opacity: Math.random() * 0.45 + 0.2
+                }));
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+                for (const f of flakes) {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    // Tono blanco-crema muy suave para no distraer la lectura
+                    ctx.fillStyle = `rgba(255, 253, 248, ${f.opacity})`;
+                    ctx.fill();
+
+                    f.y += f.speedY;
+                    f.x += f.speedX + Math.sin(f.y * 0.01) * 0.15;
+
+                    if (f.y > height + 5) {
+                        f.y = -5;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width + 5) f.x = -5;
+                    if (f.x < -5) f.x = width + 5;
+                }
+                requestAnimationFrame(draw);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            draw();
+        }
+
+        /**
+         * ============================================================================
+         * EVENTOS E INICIALIZACIÓN
+         * ============================================================================
+         */
+        function initEvents() {
+            // Abrir / cerrar menú hamburguesa
+            dom.btnOpenDrawer.addEventListener('click', openDrawer);
+            dom.btnCloseDrawer.addEventListener('click', closeDrawer);
+            dom.drawerBackdrop.addEventListener('click', closeDrawer);
+
+            // Cerrar con tecla Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !dom.drawerOverlay.classList.contains('hidden')) {
+                    closeDrawer();
+                }
+                // Navegación con flechas del teclado
+                if (state.selectedDay && dom.drawerOverlay.classList.contains('hidden')) {
+                    if (e.key === 'ArrowLeft' && state.selectedDay > 1) {
+                        selectDay(state.selectedDay - 1);
+                    } else if (e.key === 'ArrowRight' && state.selectedDay < 24) {
+                        selectDay(state.selectedDay + 1);
+                    }
+                }
+            });
+
+            // Delegación de clics en los 24 días del menú
+            dom.drawerDaysList.addEventListener('click', (e) => {
+                const btn = e.target.closest('.day-menu-btn');
+                if (!btn) return;
+                const day = Number(btn.dataset.day);
+                const isLocked = btn.dataset.locked === 'true';
+
+                if (isLocked) {
+                    showToast(`Aún no es tiempo ✨ Se desbloquea el ${day} de diciembre a las 12:00 AM`);
+                } else {
+                    selectDay(day);
+                    closeDrawer();
+                }
+            });
+
+            // Selector de Modo Vista Previa
+            dom.previewSelect.addEventListener('change', (e) => {
+                state.previewMode = e.target.value;
+                const labels = {
+                    real: 'Usando la fecha real de tu dispositivo.',
+                    dec1: 'Vista previa activa: simulando 1 de diciembre.',
+                    dec15: 'Vista previa activa: simulando 15 de diciembre (Foto de Rafa).',
+                    dec18: 'Vista previa activa: simulando 18 de diciembre (Bono PNG).',
+                    dec24: 'Vista previa activa: los 24 días están desbloqueados.'
+                };
+                dom.previewHint.textContent = labels[state.previewMode] || '';
+                syncStateWithDate(true);
+                showToast(labels[state.previewMode]);
+            });
+
+            // Gestos táctiles (swipe izquierda/derecha) en móvil para cambiar de día
+            dom.mainStage.addEventListener('touchstart', (e) => {
+                state.touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            dom.mainStage.addEventListener('touchend', (e) => {
+                if (!state.selectedDay) return;
+                state.touchEndX = e.changedTouches[0].screenX;
+                const diff = state.touchEndX - state.touchStartX;
+                if (Math.abs(diff) > 65) {
+                    if (diff < 0 && state.selectedDay < 24) {
+                        // Deslizó a la izquierda -> Día siguiente
+                        selectDay(state.selectedDay + 1);
+                    } else if (diff > 0 && state.selectedDay > 1) {
+                        // Deslizó a la derecha -> Día anterior
+                        selectDay(state.selectedDay - 1);
+                    }
+                }
+            }, { passive: true });
+        }
+
+        // Arrancar la aplicación al cargar la página
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                initEvents();
+                syncStateWithDate(true);
+                initSnowfall();
+
+                // Actualizar cuenta regresiva cada segundo
+                setInterval(() => {
+                    updateCountdownUI(getEffectiveDate());
+                }, 1000);
+            } catch (err) {
+                console.error('Error al inicializar el Calendario de Adviento:', err);
+            }
+        });
+    </script>
+</body>
+</html>
