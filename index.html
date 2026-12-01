@@ -160,7 +160,7 @@
     </header>
 
     <!-- ===================================================================== -->
-    <!-- MENÚ LATERAL (DRAWER) CON LOS 24 DÍAS Y MODO VISTA PREVIA             -->
+    <!-- MENÚ LATERAL (DRAWER) CON LOS 24 DÍAS           -->
     <!-- ===================================================================== -->
     <div id="drawer-overlay" class="fixed inset-0 z-50 hidden" aria-hidden="true">
         <!-- Fondo oscurecido con desenfoque -->
@@ -210,32 +210,6 @@
                     <!-- Se renderiza dinámicamente con JS -->
                 </ul>
             </nav>
-
-            <!-- Sección discreta: Modo Vista Previa para el creador -->
-            <div class="p-4 border-t border-beige-border bg-beige-base/80">
-                <div class="flex items-center justify-between mb-2">
-                    <label for="preview-mode-select" class="text-[11px] font-semibold uppercase tracking-wider text-pine-soft flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 text-pine-mid" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        Modo Vista Previa (Solo para pruebas)
-                    </label>
-                </div>
-                <select
-                    id="preview-mode-select"
-                    class="w-full text-xs bg-beige-light border border-beige-border text-pine-dark rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-pine-soft/40 cursor-pointer"
-                >
-                    <option value="real">Fecha real (Hoy)</option>
-                    <option value="dec1">Simular 1 Dic (Día 1 abierto)</option>
-                    <option value="dec15">Simular 15 Dic (Hasta foto de Rafa)</option>
-                    <option value="dec18">Simular 18 Dic (Hasta el bono PNG)</option>
-                    <option value="dec24">Simular 24 Dic (Todos desbloqueados)</option>
-                </select>
-                <p id="preview-mode-hint" class="text-[11px] text-pine-soft/90 mt-1.5 leading-snug">
-                    Usa este selector para revisar cualquier día y probar el bono descargable.
-                </p>
-            </div>
         </aside>
     </div>
 
@@ -703,7 +677,6 @@
          * ============================================================================
          */
         const state = {
-            previewMode: 'real',   // 'real' | 'dec1' | 'dec12' | 'dec24'
             selectedDay: null,     // 1..24 o null si aún no inicia diciembre
             maxUnlockedDay: 0,     // 0..24 según la fecha efectiva
             targetYear: new Date().getFullYear(),
@@ -722,8 +695,6 @@
             drawerDaysList: document.getElementById('drawer-days-list'),
             drawerUnlockSummary: document.getElementById('drawer-unlock-summary'),
             headerProgress: document.getElementById('header-progress'),
-            previewSelect: document.getElementById('preview-mode-select'),
-            previewHint: document.getElementById('preview-mode-hint'),
             mainStage: document.getElementById('main-stage'),
             toastBox: document.getElementById('toast-box'),
             toastMessage: document.getElementById('toast-message')
@@ -736,25 +707,10 @@
          */
 
         /**
-         * Devuelve la fecha efectiva considerando el Modo Vista Previa.
+         * Devuelve la fecha actual del dispositivo.
          */
         function getEffectiveDate() {
-            const now = new Date();
-            const year = state.targetYear;
-
-            if (state.previewMode === 'dec1') {
-                return new Date(year, 11, 1, now.getHours(), now.getMinutes(), now.getSeconds());
-            }
-            if (state.previewMode === 'dec15') {
-                return new Date(year, 11, 15, now.getHours(), now.getMinutes(), now.getSeconds());
-            }
-            if (state.previewMode === 'dec18') {
-                return new Date(year, 11, 18, now.getHours(), now.getMinutes(), now.getSeconds());
-            }
-            if (state.previewMode === 'dec24') {
-                return new Date(year, 11, 24, 12, 0, 0);
-            }
-            return now;
+            return new Date();
         }
 
         /**
@@ -977,10 +933,6 @@
                                     </div>
                                 </div>
                             </div>
-
-                            <p class="mt-6 text-xs text-pine-soft">
-                                ¿Eres el creador? Abre el menú superior izquierdo para activar el <strong>Modo Vista Previa</strong>.
-                            </p>
                         </div>
                     </section>
                 `;
@@ -1515,21 +1467,6 @@
                     selectDay(day);
                     closeDrawer();
                 }
-            });
-
-            // Selector de Modo Vista Previa
-            dom.previewSelect.addEventListener('change', (e) => {
-                state.previewMode = e.target.value;
-                const labels = {
-                    real: 'Usando la fecha real de tu dispositivo.',
-                    dec1: 'Vista previa activa: simulando 1 de diciembre.',
-                    dec15: 'Vista previa activa: simulando 15 de diciembre (Foto de Rafa).',
-                    dec18: 'Vista previa activa: simulando 18 de diciembre (Bono PNG).',
-                    dec24: 'Vista previa activa: los 24 días están desbloqueados.'
-                };
-                dom.previewHint.textContent = labels[state.previewMode] || '';
-                syncStateWithDate(true);
-                showToast(labels[state.previewMode]);
             });
 
             // Gestos táctiles (swipe izquierda/derecha) en móvil para cambiar de día
